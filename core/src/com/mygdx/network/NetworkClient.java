@@ -21,6 +21,8 @@ import com.mygdx.network.packets.InputBroadcast;
 import com.mygdx.network.packets.Join;
 import com.mygdx.network.packets.PlaceBomb;
 import com.mygdx.network.packets.BombPlaced;
+import com.mygdx.network.packets.PowerUpPicked;
+import com.mygdx.network.packets.PowerUpPickupRequest;
 import com.mygdx.network.packets.RemovePlayer;
 import com.mygdx.network.packets.SpawnPlayer;
 import com.mygdx.network.packets.Welcome;
@@ -61,6 +63,9 @@ public class NetworkClient {
 				} else if (object instanceof BombPlaced) {
 					BombPlaced bp = (BombPlaced) object;
 					handleBombPlaced(bp);
+				} else if (object instanceof PowerUpPicked) {
+					PowerUpPicked pp = (PowerUpPicked) object;
+					handlePowerUpPicked(pp);
 				}
 			}
 		}));
@@ -148,6 +153,10 @@ public class NetworkClient {
 		});
 	}
 
+	public void sendPowerUpPickup(PowerUpPickupRequest req) {
+		client.sendTCP(req);
+	}
+
 	private void handleBombPlaced(BombPlaced bp) {
 		Gdx.app.postRunnable(() -> {
 			Entity owner = playerById.get(bp.ownerId);
@@ -158,6 +167,45 @@ public class NetworkClient {
 			com.mygdx.entity.components.StatsComponent stats = Mappers.statsMapper.get(owner);
 			if (stats != null) {
 				stats.bombs = Math.max(0, stats.bombs - 1);
+			}
+		});
+	}
+
+	private void handlePowerUpPicked(PowerUpPicked pp) {
+		Gdx.app.postRunnable(() -> {
+			// find power-up entity by position
+			com.badlogic.ashley.core.Family fam = com.badlogic.ashley.core.Family.all(com.mygdx.entity.components.PowerUpComponent.class).get();
+			for (Entity e : engine.getEntitiesFor(fam)) {
+				com.mygdx.entity.components.TransformComponent t = Mappers.transformMapper.get(e);
+				if (Math.abs(t.position.x - pp.x) < 0.01f && Math.abs(t.position.y - pp.y) < 0.01f) {
+					// apply stats to picker
+					Entity picker = playerById.get(pp.pickerId);
+					if (picker != null) {
+						com.mygdx.entity.components.StatsComponent stats = Mappers.statsMapper.get(picker);
+						if (stats != null) {
+							switch (pp.type) {
+								case com.mygdx.entity.components.PowerUpComponent.bombPowerUp:
+									stats.bombs++; break;
+								case com.mygdx.entity.components.PowerUpComponent.speedPowerUp:
+									if (stats.movementSpeed < 15.0f) stats.movementSpeed += 1.0f; break;
+								case com.mygdx.entity.components.PowerUpComponent.damagePowerUp:
+									stats.bombPower++; break;
+								case com.mygdx.entity.components.PowerUpComponent.kickPowerUp:
+									stats.canMoveBombs = true; break;
+								case com.mygdx.entity.components.PowerUpComponent.hpPowerUp:
+									stats.HP++; break;
+								case com.mygdx.entity.components.PowerUpComponent.godModePowerUp:
+									stats.resetGodModeCountDown();
+									stats.afterHit = true;
+									stats.gotHit = true;
+									break;
+							}
+						}
+					}
+					// remove power-up
+					Mappers.powerUpMapper.get(e).time = 0.0f;
+					break;
+				}
 			}
 		});
 	}

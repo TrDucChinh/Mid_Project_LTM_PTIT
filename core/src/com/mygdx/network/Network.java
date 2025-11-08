@@ -9,6 +9,8 @@ import com.mygdx.network.packets.SpawnPlayer;
 import com.mygdx.network.packets.Welcome;
 import com.mygdx.network.packets.PlaceBomb;
 import com.mygdx.network.packets.BombPlaced;
+import com.mygdx.network.packets.PowerUpPickupRequest;
+import com.mygdx.network.packets.PowerUpPicked;
 
 public final class Network {
 	public static final int TCP_PORT = 54555;
@@ -25,6 +27,8 @@ public final class Network {
 		kryo.register(InputBroadcast.class);
 		kryo.register(PlaceBomb.class);
 		kryo.register(BombPlaced.class);
+		kryo.register(PowerUpPickupRequest.class);
+		kryo.register(PowerUpPicked.class);
 	}
 }
 

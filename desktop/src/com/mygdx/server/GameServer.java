@@ -22,6 +22,7 @@ public class GameServer {
 	private final Map<Connection, Integer> connToId = new HashMap<>();
 	private final Map<Integer, Connection> idToConn = new HashMap<>();
 	private final Map<Integer, SpawnPlayer> players = new HashMap<>();
+	private final Set<String> pickedPowerUps = new HashSet<>();
 	private int nextId = 1;
 	private int nextBombId = 1;
 	private final List<float[]> spawns = Arrays.asList(
@@ -63,6 +64,9 @@ public class GameServer {
 				} else if (object instanceof PlaceBomb) {
 					PlaceBomb pb = (PlaceBomb) object;
 					handlePlaceBomb(connection, pb);
+				} else if (object instanceof com.mygdx.network.packets.PowerUpPickupRequest) {
+					com.mygdx.network.packets.PowerUpPickupRequest req = (com.mygdx.network.packets.PowerUpPickupRequest) object;
+					handlePowerUpPickup(connection, req);
 				}
 			}
 		});
@@ -136,6 +140,24 @@ public class GameServer {
 		bp.range = pb.range;
 		bp.time = BombComponent.bombTime;
 		server.sendToAllTCP(bp);
+	}
+
+	private void handlePowerUpPickup(Connection connection, com.mygdx.network.packets.PowerUpPickupRequest req) {
+		Integer id = connToId.get(connection);
+		if (id == null || id != req.pickerId) {
+			return;
+		}
+		String key = ((int)(req.x * 100)) + ":" + ((int)(req.y * 100));
+		if (pickedPowerUps.contains(key)) {
+			return;
+		}
+		pickedPowerUps.add(key);
+		com.mygdx.network.packets.PowerUpPicked picked = new com.mygdx.network.packets.PowerUpPicked();
+		picked.pickerId = req.pickerId;
+		picked.x = req.x;
+		picked.y = req.y;
+		picked.type = req.type;
+		server.sendToAllTCP(picked);
 	}
 }
 

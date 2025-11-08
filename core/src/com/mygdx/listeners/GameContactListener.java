@@ -8,6 +8,8 @@ import com.mygdx.entity.components.BombComponent;
 import com.mygdx.entity.components.PowerUpComponent;
 import com.mygdx.entity.components.StatsComponent;
 import com.mygdx.game.BomberMan;
+import com.mygdx.network.OnlineServices;
+import com.mygdx.network.packets.PowerUpPickupRequest;
 
 public class GameContactListener implements ContactListener {
 
@@ -71,6 +73,30 @@ public class GameContactListener implements ContactListener {
         if(upgrade.time <= 0.0f)
             return;
 
+        // Server-authoritative pickup in online mode: local player requests, all apply on broadcast
+        if(BomberMan.ONLINE && OnlineServices.client != null){
+            com.mygdx.entity.components.PlayerComponent pc = Mappers.playerMapper.get(ent);
+            if(pc != null && pc.ID == OnlineServices.client.myId){
+                PowerUpPickupRequest req = new PowerUpPickupRequest();
+                req.pickerId = pc.ID;
+                // Use exact power-up position
+                com.mygdx.entity.components.TransformComponent t = Mappers.transformMapper.get(powerUp);
+                req.x = t.position.x;
+                req.y = t.position.y;
+                req.type = upgrade.type;
+                OnlineServices.client.sendPowerUpPickup(req);
+                // Temporarily disable collisions so the item doesn't get pushed while waiting for server
+                com.mygdx.entity.components.BodyComponent body = Mappers.bodyMapper.get(powerUp);
+                if(body != null && body.body != null){
+                    for(Fixture f : body.body.getFixtureList()){
+                        f.setSensor(true);
+                    }
+                    body.body.setLinearVelocity(0f, 0f);
+                    body.body.setAwake(false);
+                }
+            }
+            return;
+        }
 
         switch(upgrade.type){
             case PowerUpComponent.bombPowerUp:
