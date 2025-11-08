@@ -60,6 +60,20 @@ public class GameServer {
 							RemovePlayer rp = new RemovePlayer();
 							rp.id = id;
 							sendToRoomTCP(roomId, rp);
+							// If one player remains in the room, declare them the winner
+							if (lst.size() == 1) {
+								int winnerId = lst.get(0);
+								com.mygdx.network.packets.GameOver go = new com.mygdx.network.packets.GameOver();
+								go.roomId = roomId;
+								go.text = "Player " + winnerId + " Won";
+								SpawnPlayer sp = players.get(winnerId);
+								if (sp != null) {
+									go.r = sp.r; go.g = sp.g; go.b = sp.b; go.a = 1.0f;
+								} else {
+									go.r = 1f; go.g = 1f; go.b = 1f; go.a = 1f;
+								}
+								sendToRoomTCP(roomId, go);
+							}
 							if (lst.isEmpty()) {
 								roomToPlayers.remove(roomId);
 							}
@@ -113,12 +127,9 @@ public class GameServer {
 		int roomId = findOrCreateRoom();
 		playerToRoom.put(id, roomId);
 
-		// Prepare spawn data and store
+		// Prepare spawn data and store (position will be assigned when room is full)
 		SpawnPlayer sp = new SpawnPlayer();
 		sp.id = id;
-		float[] pos = spawns.get((id - 1) % spawns.size());
-		sp.x = pos[0];
-		sp.y = pos[1];
 		float[] c = colors[(id - 1) % colors.length];
 		sp.r = c[0]; sp.g = c[1]; sp.b = c[2]; sp.a = c[3];
 		players.put(id, sp);
@@ -129,12 +140,26 @@ public class GameServer {
 		if (roomPlayers.size() == 2) {
 			StartGame sg = new StartGame();
 			sg.roomId = roomId;
+			// pick two distinct corners randomly
+			java.util.Random rng = new java.util.Random();
+			int idx1 = rng.nextInt(spawns.size());
+			int idx2 = rng.nextInt(spawns.size());
+			while (idx2 == idx1) idx2 = rng.nextInt(spawns.size());
+
+			// assign positions
+			int pidA = roomPlayers.get(0);
+			int pidB = roomPlayers.get(1);
+			SpawnPlayer sA = players.get(pidA);
+			SpawnPlayer sB = players.get(pidB);
+			float[] p1 = spawns.get(idx1);
+			float[] p2 = spawns.get(idx2);
+			sA.x = p1[0]; sA.y = p1[1];
+			sB.x = p2[0]; sB.y = p2[1];
+
+			// notify room start and send spawn info
 			sendToRoomTCP(roomId, sg);
-			// send both spawns to both players
-			for (int pid : roomPlayers) {
-				SpawnPlayer s = players.get(pid);
-				sendToRoomTCP(roomId, s);
-			}
+			sendToRoomTCP(roomId, sA);
+			sendToRoomTCP(roomId, sB);
 		}
 	}
 
