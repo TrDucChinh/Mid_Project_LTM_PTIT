@@ -13,6 +13,7 @@ import com.mygdx.network.packets.PowerUpPickupRequest;
 import com.mygdx.network.packets.PowerUpPicked;
 import com.mygdx.network.packets.StartGame;
 import com.mygdx.network.packets.PlayerTransform;
+import com.mygdx.network.packets.GameOver;
 
 public final class Network {
 	public static final int TCP_PORT = 54555;
@@ -33,6 +34,7 @@ public final class Network {
 		kryo.register(PowerUpPicked.class);
 		kryo.register(StartGame.class);
 		kryo.register(PlayerTransform.class);
+		kryo.register(GameOver.class);
 	}
 }
 

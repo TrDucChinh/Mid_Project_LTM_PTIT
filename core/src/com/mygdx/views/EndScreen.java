@@ -46,10 +46,8 @@ public class EndScreen extends ButtonsCount implements Screen {
         stage.addActor(table);
 
         CustomTextButton newGame = new CustomTextButton("New Game", skin, "large", 0, this);
-        CustomTextButton menu = new CustomTextButton("MENU", skin, "large", 1, this);
         newGame.setTouchable(Touchable.disabled);
-        menu.setTouchable(Touchable.disabled);
-        nButtons = 2;
+        nButtons = 1;
 
         String endText = BomberMan.ENDTEXT;
         title = new Label(endText, skin, "title", "white");
@@ -58,22 +56,17 @@ public class EndScreen extends ButtonsCount implements Screen {
         table.add(title);
         table.row().pad(50, 0, 0, 0);
         table.add(newGame).fillX().uniformX().width(300);
-        table.row().pad(50, 0, 0, 0);
-        table.add(menu).fillX().uniformX().width(300);
 
         newGame.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 parent.soundManager.playSound("bombSound.mp3", "menuVol");
-                parent.changeScreen(BomberMan.GAMERS);
-            }
-        });
-
-        menu.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                parent.soundManager.playSound("bombSound.mp3", "menuVol");
-                parent.changeScreen(BomberMan.MENU);
+                if(BomberMan.ONLINE){
+                    BomberMan.PLAYERS = 0;
+                    parent.changeScreen(BomberMan.GAME);
+                } else {
+                    parent.changeScreen(BomberMan.GAMERS);
+                }
             }
         });
 

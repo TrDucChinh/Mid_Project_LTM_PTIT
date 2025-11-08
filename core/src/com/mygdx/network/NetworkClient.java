@@ -24,6 +24,7 @@ import com.mygdx.network.packets.BombPlaced;
 import com.mygdx.network.packets.PowerUpPicked;
 import com.mygdx.network.packets.PowerUpPickupRequest;
 import com.mygdx.network.packets.PlayerTransform;
+import com.mygdx.network.packets.GameOver;
 import com.mygdx.network.packets.RemovePlayer;
 import com.mygdx.network.packets.SpawnPlayer;
 import com.mygdx.network.packets.Welcome;
@@ -39,6 +40,7 @@ public class NetworkClient {
 	private final BodyFactory bodyFactory;
 	private final Map<Integer, Entity> playerById = new HashMap<>();
 	public int myId = -1;
+	public int roomId = -1;
 
 	public NetworkClient(Engine engine, TextureAtlas atlas, BodyFactory bodyFactory) {
 		this.engine = engine;
@@ -52,6 +54,9 @@ public class NetworkClient {
 				if (object instanceof Welcome) {
 					Welcome w = (Welcome) object;
 					myId = w.yourId;
+				} else if (object instanceof com.mygdx.network.packets.StartGame) {
+					com.mygdx.network.packets.StartGame sg = (com.mygdx.network.packets.StartGame) object;
+					roomId = sg.roomId;
 				} else if (object instanceof SpawnPlayer) {
 					SpawnPlayer sp = (SpawnPlayer) object;
 					handleSpawn(sp);
@@ -70,6 +75,9 @@ public class NetworkClient {
 				} else if (object instanceof PlayerTransform) {
 					PlayerTransform pt = (PlayerTransform) object;
 					handleTransform(pt);
+				} else if (object instanceof GameOver) {
+					GameOver go = (GameOver) object;
+					handleGameOver(go);
 				}
 			}
 		}));
@@ -165,6 +173,14 @@ public class NetworkClient {
 		client.sendTCP(req);
 	}
 
+	public void sendGameOver(String text, com.badlogic.gdx.graphics.Color color) {
+		GameOver go = new GameOver();
+		go.roomId = roomId;
+		go.text = text;
+		go.r = color.r; go.g = color.g; go.b = color.b; go.a = 1.0f;
+		client.sendTCP(go);
+	}
+
 	private void handleBombPlaced(BombPlaced bp) {
 		Gdx.app.postRunnable(() -> {
 			Entity owner = playerById.get(bp.ownerId);
@@ -231,6 +247,14 @@ public class NetworkClient {
 				com.mygdx.entity.components.TransformComponent t = Mappers.transformMapper.get(e);
 				t.position.set(pt.x, pt.y, t.position.z);
 			}
+		});
+	}
+
+	private void handleGameOver(GameOver go) {
+		Gdx.app.postRunnable(() -> {
+			com.mygdx.game.BomberMan.ENDTEXT = go.text;
+			com.mygdx.game.BomberMan.endColor = new com.badlogic.gdx.graphics.Color(go.r, go.g, go.b, go.a);
+			com.mygdx.game.BomberMan.END = true;
 		});
 	}
 }

@@ -83,6 +83,8 @@ public class GameServer {
 					handlePowerUpPickup(connection, req);
 				} else if (object instanceof com.mygdx.network.packets.PlayerTransform) {
 					handleTransform(connection, (com.mygdx.network.packets.PlayerTransform) object);
+				} else if (object instanceof com.mygdx.network.packets.GameOver) {
+					handleGameOver(connection, (com.mygdx.network.packets.GameOver) object);
 				}
 			}
 		});
@@ -222,6 +224,14 @@ public class GameServer {
 		Integer roomId = playerToRoom.get(id);
 		if (roomId == null) return;
 		sendToRoomUDPExcept(roomId, id, pt);
+	}
+
+	private void handleGameOver(Connection connection, com.mygdx.network.packets.GameOver go) {
+		Integer id = connToId.get(connection);
+		if (id == null) return;
+		Integer roomId = playerToRoom.get(id);
+		if (roomId == null || roomId != go.roomId) return;
+		sendToRoomTCP(roomId, go);
 	}
 }
 

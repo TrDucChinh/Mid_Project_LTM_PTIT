@@ -66,7 +66,11 @@ public class DeathSystem extends IteratingSystem {
                         else{
                             setLastPlayer(entity);
                         }
-                        BomberMan.END = true;
+                        if(BomberMan.ONLINE && com.mygdx.network.OnlineServices.client != null){
+                            com.mygdx.network.OnlineServices.client.sendGameOver(BomberMan.ENDTEXT, BomberMan.endColor);
+                        } else {
+                            BomberMan.END = true;
+                        }
                     }
                 }
                 else if(type == TypeComponent.ENEMY){
@@ -79,7 +83,11 @@ public class DeathSystem extends IteratingSystem {
                         else{
                             setLastPlayer(entity);
                         }
-                        BomberMan.END = true;
+                        if(BomberMan.ONLINE && com.mygdx.network.OnlineServices.client != null){
+                            com.mygdx.network.OnlineServices.client.sendGameOver(BomberMan.ENDTEXT, BomberMan.endColor);
+                        } else {
+                            BomberMan.END = true;
+                        }
                     }
                 }
             }

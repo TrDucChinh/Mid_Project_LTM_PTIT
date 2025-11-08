@@ -71,16 +71,18 @@ public class GUISystem extends IteratingSystem {
         super.update(deltaTime);
         array.sort(playerComparator);
         boolean[] present = new boolean[5];
+        int slot = 1;
         for(Entity entity : array){
-            PlayerComponent player = Mappers.playerMapper.get(entity);
-            present[player.ID] = true;
+            if(slot > 4) break;
             TextureComponent texture = Mappers.textureMapper.get(entity);
             StatsComponent stats = Mappers.statsMapper.get(entity);
-            buttons[player.ID].getImage().setColor(texture.color);
-            labels[player.ID].setColor(texture.color.r, texture.color.g, texture.color.b, 1.0f);
-            labels[player.ID].setText(Integer.toString(stats.HP));
-            if(stats.HP == 0)
-                labels[player.ID].setVisible(false);
+            buttons[slot].getImage().setColor(texture.color);
+            labels[slot].setColor(texture.color.r, texture.color.g, texture.color.b, 1.0f);
+            labels[slot].setText(Integer.toString(stats.HP));
+            buttons[slot].setVisible(true);
+            labels[slot].setVisible(stats.HP != 0);
+            present[slot] = true;
+            slot++;
         }
         for(int i = 1; i <= 4; i++){
             if(!present[i]){
