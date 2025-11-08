@@ -26,8 +26,8 @@ public class PlayersScreen extends ButtonsCount implements Screen {
         super();
         this.parent = parent;
         stage = new Stage(BomberMan.gameViewPort);
-        skin = parent.assMan.manager.get("flat/flat-earth-ui.json");
-        atlas = parent.assMan.manager.get("loading/loading.atlas");
+        skin = parent.assMan.manager.get("core/assets/flat/flat-earth-ui.json");
+        atlas = parent.assMan.manager.get("core/assets/loading/loading.atlas");
         background = atlas.findRegion("BackgroundTile");
     }
     @Override

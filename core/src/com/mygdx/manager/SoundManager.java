@@ -41,7 +41,7 @@ public class SoundManager {
         if(muted)
             return -1;
         if(hashMap.get(soundName) == null){
-            hashMap.put(soundName, parent.assMan.manager.get("sounds/" + soundName));
+            hashMap.put(soundName, parent.assMan.manager.get("core/assets/sounds/" + soundName));
         }
         return hashMap.get(soundName).play(prefs.getFloat(volumeName, defaultVolume.get(volumeName)));
     }

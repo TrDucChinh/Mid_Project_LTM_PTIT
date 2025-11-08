@@ -41,8 +41,8 @@ public class PreferencesScreen extends ButtonsCount implements Screen {
         sb = new SpriteBatch();
         sb.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
         stage = new Stage(BomberMan.gameViewPort);
-        skin = parent.assMan.manager.get("flat/flat-earth-ui.json");
-        atlas = parent.assMan.manager.get("loading/loading.atlas");
+        skin = parent.assMan.manager.get("core/assets/flat/flat-earth-ui.json");
+        atlas = parent.assMan.manager.get("core/assets/loading/loading.atlas");
         background = atlas.findRegion("BackgroundTile");
         loadingBomb = atlas.findRegion("loading-bomb");
     }

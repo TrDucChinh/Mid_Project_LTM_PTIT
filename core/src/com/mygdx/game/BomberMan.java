@@ -132,7 +132,7 @@ public class BomberMan extends Game {
 
 		stage = new Stage(BomberMan.gameViewPort);
 		Gdx.input.setInputProcessor(stage);
-		TextureAtlas atlas = assMan.manager.get("loading/loading.atlas");
+		TextureAtlas atlas = assMan.manager.get("core/assets/loading/loading.atlas");
 		unMuted = new Image(atlas.findRegion("speaker"));
 		unMuted.setScale(0.4f);
 		unMuted.setPosition(defaultWidth - 35.0f, defaultHeight - 35.0f);
@@ -140,7 +140,7 @@ public class BomberMan extends Game {
 		muted.setScale(0.4f);
 		muted.setPosition(defaultWidth - 35.0f, defaultHeight - 35.0f);
 		muted.setVisible(false);
-		Skin skin = assMan.manager.get("flat/flat-earth-ui.json");
+		Skin skin = assMan.manager.get("core/assets/flat/flat-earth-ui.json");
 		fpsCounter = new Label(Integer.toString(Gdx.graphics.getFramesPerSecond()), skin, "title", "white");
 		fpsCounter.setPosition(defaultWidth - 143.0f, defaultHeight - 42.0f);
 		fpsCounter.setVisible(false);

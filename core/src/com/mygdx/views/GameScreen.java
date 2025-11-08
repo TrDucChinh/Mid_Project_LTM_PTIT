@@ -41,9 +41,9 @@ public class GameScreen implements Screen {
         world.setContactListener(new GameContactListener());
         sb = new SpriteBatch();
         bodyFactory = BodyFactory.getInstance(world);
-        atlas = parent.assMan.manager.get("game/game.atlas");
+        atlas = parent.assMan.manager.get("core/assets/game/game.atlas");
 
-        renderingSystem = new RenderingSystem(sb, parent.assMan.manager.get("map/map.tmx"));
+        renderingSystem = new RenderingSystem(sb, parent.assMan.manager.get("core/assets/map/map.tmx"));
         cam = renderingSystem.getCamera();
         sb.setProjectionMatrix(cam.combined);
 
@@ -62,7 +62,7 @@ public class GameScreen implements Screen {
         engine.addSystem(new DeathSystem());
         engine.addSystem(new PlayerControlSystem());
         engine.addSystem(new EnemySystem(atlas, bodyFactory, engine));
-        engine.addSystem(new GUISystem(parent.assMan.manager.get("flat/flat-earth-ui.json"), atlas, parent.assMan.manager.get("loading/loading.atlas")));
+        engine.addSystem(new GUISystem(parent.assMan.manager.get("core/assets/flat/flat-earth-ui.json"), atlas, parent.assMan.manager.get("core/assets/loading/loading.atlas")));
 
         engine.addEntityListener(Family.all(BodyComponent.class).get(), new EntityListener() {
             @Override
