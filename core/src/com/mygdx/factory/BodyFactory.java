@@ -151,6 +151,8 @@ public class BodyFactory {
         poly.setAsBox(BomberMan.TILE_WIDTH / 2f,BomberMan.TILE_HEIGHT / 2f);
         fd.shape = poly;
         boxBody.createFixture(fd);
+        // Make power-ups sensors so they don't get pushed by players
+        boxBody.getFixtureList().first().setSensor(true);
         poly.dispose();
         return boxBody;
     }

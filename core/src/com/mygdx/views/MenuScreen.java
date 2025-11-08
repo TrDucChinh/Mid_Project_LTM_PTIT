@@ -111,6 +111,10 @@ public class MenuScreen extends ButtonsCount implements Screen {
             }
         });
 
+        // Auto-enter game in online mode without pressing buttons
+        if(BomberMan.ONLINE){
+            parent.changeScreen(BomberMan.GAME);
+        }
     }
 
     @Override

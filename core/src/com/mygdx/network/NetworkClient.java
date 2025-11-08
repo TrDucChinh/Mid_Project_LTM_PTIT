@@ -23,6 +23,7 @@ import com.mygdx.network.packets.PlaceBomb;
 import com.mygdx.network.packets.BombPlaced;
 import com.mygdx.network.packets.PowerUpPicked;
 import com.mygdx.network.packets.PowerUpPickupRequest;
+import com.mygdx.network.packets.PlayerTransform;
 import com.mygdx.network.packets.RemovePlayer;
 import com.mygdx.network.packets.SpawnPlayer;
 import com.mygdx.network.packets.Welcome;
@@ -66,6 +67,9 @@ public class NetworkClient {
 				} else if (object instanceof PowerUpPicked) {
 					PowerUpPicked pp = (PowerUpPicked) object;
 					handlePowerUpPicked(pp);
+				} else if (object instanceof PlayerTransform) {
+					PlayerTransform pt = (PlayerTransform) object;
+					handleTransform(pt);
 				}
 			}
 		}));
@@ -113,13 +117,8 @@ public class NetworkClient {
 			Entity e = ps.createPlayer(sp.x, sp.y);
 			Mappers.playerMapper.get(e).ID = sp.id;
 			if (sp.id == myId) {
-				// Map local player controls similar to local 2P mode:
-				// Player 1: Arrows + K, Player 2: WASD + T
-				if ((myId % 2) == 1) {
-					Mappers.controlsMapper.get(e).setControls(Input.Keys.UP, Input.Keys.DOWN, Input.Keys.LEFT, Input.Keys.RIGHT, Input.Keys.K);
-				} else {
-					Mappers.controlsMapper.get(e).setControls(Input.Keys.W, Input.Keys.S, Input.Keys.A, Input.Keys.D, Input.Keys.T);
-				}
+				// Online: everyone uses WASD + SPACE on their own client
+				Mappers.controlsMapper.get(e).setControls(Input.Keys.W, Input.Keys.S, Input.Keys.A, Input.Keys.D, Input.Keys.SPACE);
 			}
 			TextureComponent texture = Mappers.textureMapper.get(e);
 			texture.color.set(new Color(sp.r, sp.g, sp.b, sp.a));
@@ -151,6 +150,15 @@ public class NetworkClient {
 				state.placeBombJustPressed = true;
 			}
 		});
+	}
+
+	public void sendTransform(float x, float y, float vx, float vy) {
+		if (myId <= 0) return;
+		PlayerTransform pt = new PlayerTransform();
+		pt.id = myId;
+		pt.x = x; pt.y = y;
+		pt.vx = vx; pt.vy = vy;
+		client.sendUDP(pt);
 	}
 
 	public void sendPowerUpPickup(PowerUpPickupRequest req) {
@@ -206,6 +214,22 @@ public class NetworkClient {
 					Mappers.powerUpMapper.get(e).time = 0.0f;
 					break;
 				}
+			}
+		});
+	}
+
+	private void handleTransform(PlayerTransform pt) {
+		if (pt.id == myId) return;
+		Entity e = playerById.get(pt.id);
+		if (e == null) return;
+		Gdx.app.postRunnable(() -> {
+			com.mygdx.entity.components.BodyComponent body = Mappers.bodyMapper.get(e);
+			if (body != null && body.body != null) {
+				body.body.setTransform(pt.x, pt.y, 0f);
+				body.body.setLinearVelocity(pt.vx, pt.vy);
+			} else {
+				com.mygdx.entity.components.TransformComponent t = Mappers.transformMapper.get(e);
+				t.position.set(pt.x, pt.y, t.position.z);
 			}
 		});
 	}

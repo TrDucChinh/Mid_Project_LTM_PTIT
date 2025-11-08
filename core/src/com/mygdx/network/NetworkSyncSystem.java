@@ -35,6 +35,12 @@ public class NetworkSyncSystem extends EntitySystem {
 			if (pc.ID != client.myId) continue;
 			StateComponent sc = Mappers.stateMapper.get(e);
 			client.sendInput(sc.upPressed, sc.downPressed, sc.leftPressed, sc.rightPressed, sc.placeBombJustPressed);
+			// Also send position snapshots for correction
+			com.mygdx.entity.components.BodyComponent body = Mappers.bodyMapper.get(e);
+			if (body != null && body.body != null) {
+				client.sendTransform(body.body.getPosition().x, body.body.getPosition().y,
+						body.body.getLinearVelocity().x, body.body.getLinearVelocity().y);
+			}
 			break;
 		}
 	}

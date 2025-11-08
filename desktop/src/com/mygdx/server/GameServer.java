@@ -13,6 +13,7 @@ import com.mygdx.network.packets.Welcome;
 import com.mygdx.network.packets.PlaceBomb;
 import com.mygdx.network.packets.BombPlaced;
 import com.mygdx.entity.components.BombComponent;
+import com.mygdx.network.packets.StartGame;
 
 import java.io.IOException;
 import java.util.*;
@@ -22,9 +23,12 @@ public class GameServer {
 	private final Map<Connection, Integer> connToId = new HashMap<>();
 	private final Map<Integer, Connection> idToConn = new HashMap<>();
 	private final Map<Integer, SpawnPlayer> players = new HashMap<>();
+	private final Map<Integer, Integer> playerToRoom = new HashMap<>();
+	private final Map<Integer, List<Integer>> roomToPlayers = new HashMap<>();
 	private final Set<String> pickedPowerUps = new HashSet<>();
 	private int nextId = 1;
 	private int nextBombId = 1;
+	private int nextRoomId = 1;
 	private final List<float[]> spawns = Arrays.asList(
 			new float[]{2.0f, 16.2f},
 			new float[]{23.0f, 2.0f},
@@ -48,9 +52,19 @@ public class GameServer {
 				if (id != null) {
 					idToConn.remove(id);
 					players.remove(id);
-					RemovePlayer rp = new RemovePlayer();
-					rp.id = id;
-					server.sendToAllTCP(rp);
+					Integer roomId = playerToRoom.remove(id);
+					if (roomId != null) {
+						List<Integer> lst = roomToPlayers.get(roomId);
+						if (lst != null) {
+							lst.remove((Object) id);
+							RemovePlayer rp = new RemovePlayer();
+							rp.id = id;
+							sendToRoomTCP(roomId, rp);
+							if (lst.isEmpty()) {
+								roomToPlayers.remove(roomId);
+							}
+						}
+					}
 				}
 			}
 
@@ -67,6 +81,8 @@ public class GameServer {
 				} else if (object instanceof com.mygdx.network.packets.PowerUpPickupRequest) {
 					com.mygdx.network.packets.PowerUpPickupRequest req = (com.mygdx.network.packets.PowerUpPickupRequest) object;
 					handlePowerUpPickup(connection, req);
+				} else if (object instanceof com.mygdx.network.packets.PlayerTransform) {
+					handleTransform(connection, (com.mygdx.network.packets.PlayerTransform) object);
 				}
 			}
 		});
@@ -91,12 +107,11 @@ public class GameServer {
 		welcome.yourId = id;
 		connection.sendTCP(welcome);
 
-		// Send existing players to the new client
-		for (SpawnPlayer sp : players.values()) {
-			connection.sendTCP(sp);
-		}
+		// Assign to a room (2 players per room)
+		int roomId = findOrCreateRoom();
+		playerToRoom.put(id, roomId);
 
-		// Create and broadcast the new player
+		// Prepare spawn data and store
 		SpawnPlayer sp = new SpawnPlayer();
 		sp.id = id;
 		float[] pos = spawns.get((id - 1) % spawns.size());
@@ -105,7 +120,20 @@ public class GameServer {
 		float[] c = colors[(id - 1) % colors.length];
 		sp.r = c[0]; sp.g = c[1]; sp.b = c[2]; sp.a = c[3];
 		players.put(id, sp);
-		server.sendToAllTCP(sp);
+
+		// Add to room and start when full
+		roomToPlayers.computeIfAbsent(roomId, k -> new ArrayList<>()).add(id);
+		List<Integer> roomPlayers = roomToPlayers.get(roomId);
+		if (roomPlayers.size() == 2) {
+			StartGame sg = new StartGame();
+			sg.roomId = roomId;
+			sendToRoomTCP(roomId, sg);
+			// send both spawns to both players
+			for (int pid : roomPlayers) {
+				SpawnPlayer s = players.get(pid);
+				sendToRoomTCP(roomId, s);
+			}
+		}
 	}
 
 	private void handleInput(Connection connection, Input in) {
@@ -113,6 +141,8 @@ public class GameServer {
 		if (id == null || id != in.id) {
 			return;
 		}
+		Integer roomId = playerToRoom.get(id);
+		if (roomId == null) return;
 		InputBroadcast ib = new InputBroadcast();
 		ib.id = in.id;
 		ib.up = in.up;
@@ -120,11 +150,7 @@ public class GameServer {
 		ib.left = in.left;
 		ib.right = in.right;
 		ib.placeBomb = in.placeBomb;
-		// broadcast to all except sender
-		for (Map.Entry<Integer, Connection> entry : idToConn.entrySet()) {
-			if (entry.getKey() == in.id) continue;
-			entry.getValue().sendUDP(ib);
-		}
+		sendToRoomUDPExcept(roomId, in.id, ib);
 	}
 
 	private void handlePlaceBomb(Connection connection, PlaceBomb pb) {
@@ -132,6 +158,8 @@ public class GameServer {
 		if (id == null || id != pb.ownerId) {
 			return;
 		}
+		Integer roomId = playerToRoom.get(id);
+		if (roomId == null) return;
 		BombPlaced bp = new BombPlaced();
 		bp.bombId = nextBombId++;
 		bp.ownerId = pb.ownerId;
@@ -139,7 +167,7 @@ public class GameServer {
 		bp.y = pb.y;
 		bp.range = pb.range;
 		bp.time = BombComponent.bombTime;
-		server.sendToAllTCP(bp);
+		sendToRoomTCP(roomId, bp);
 	}
 
 	private void handlePowerUpPickup(Connection connection, com.mygdx.network.packets.PowerUpPickupRequest req) {
@@ -147,6 +175,8 @@ public class GameServer {
 		if (id == null || id != req.pickerId) {
 			return;
 		}
+		Integer roomId = playerToRoom.get(id);
+		if (roomId == null) return;
 		String key = ((int)(req.x * 100)) + ":" + ((int)(req.y * 100));
 		if (pickedPowerUps.contains(key)) {
 			return;
@@ -157,7 +187,41 @@ public class GameServer {
 		picked.x = req.x;
 		picked.y = req.y;
 		picked.type = req.type;
-		server.sendToAllTCP(picked);
+		sendToRoomTCP(roomId, picked);
+	}
+
+	private int findOrCreateRoom() {
+		for (Map.Entry<Integer, List<Integer>> e : roomToPlayers.entrySet()) {
+			if (e.getValue().size() < 2) return e.getKey();
+		}
+		return nextRoomId++;
+	}
+
+	private void sendToRoomTCP(int roomId, Object msg) {
+		List<Integer> ids = roomToPlayers.get(roomId);
+		if (ids == null) return;
+		for (int pid : ids) {
+			Connection c = idToConn.get(pid);
+			if (c != null) c.sendTCP(msg);
+		}
+	}
+
+	private void sendToRoomUDPExcept(int roomId, int exceptId, Object msg) {
+		List<Integer> ids = roomToPlayers.get(roomId);
+		if (ids == null) return;
+		for (int pid : ids) {
+			if (pid == exceptId) continue;
+			Connection c = idToConn.get(pid);
+			if (c != null) c.sendUDP(msg);
+		}
+	}
+
+	private void handleTransform(Connection connection, com.mygdx.network.packets.PlayerTransform pt) {
+		Integer id = connToId.get(connection);
+		if (id == null || id != pt.id) return;
+		Integer roomId = playerToRoom.get(id);
+		if (roomId == null) return;
+		sendToRoomUDPExcept(roomId, id, pt);
 	}
 }
 

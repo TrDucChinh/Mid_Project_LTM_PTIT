@@ -28,25 +28,26 @@ public class GUISystem extends IteratingSystem {
     private Label[] labels = new Label[5];
     private Comparator<Entity> playerComparator;
     public GUISystem(Skin skin, TextureAtlas gameAtlas, TextureAtlas backgroundAtlas){
-        super(Family.all(StatsComponent.class).get());
+        super(Family.all(StatsComponent.class, PlayerComponent.class).get());
         TextureAtlas.AtlasRegion background = backgroundAtlas.findRegion("BackgroundTile");
         array = new Array<>();
         playerComparator = new PlayerComparator();
 
         stage = new Stage(BomberMan.gameViewPort);
         table = new Table();
+        // Sidebar panel anchored to the right, not covering the whole screen
+        table.setWidth(170.0f);
+        table.setHeight(BomberMan.defaultHeight);
+        table.setPosition(BomberMan.defaultWidth - 170.0f, 0.0f);
+        table.top().right();
         stage.addActor(table);
         table.setBackground(new TiledDrawable(background));
-        table.setWidth(170.0f);
-        table.setHeight(640.0f);
-        table.setPosition(832.0f, 0.0f);
-        table.left().top();
         for(int i = 1; i <= 4; i++){
             buttons[i] = new ImageButton(new TiledDrawable(gameAtlas.findRegion("player/Bman_head")));
             labels[i] = new Label("3", skin, "title", "white");
-            table.row().pad(30.0f, 20.0f, 0.0f, 0.0f);
-            table.add(buttons[i]);
-            table.add(labels[i]);
+            table.row().pad(30.0f, 20.0f, 0.0f, 20.0f);
+            table.add(buttons[i]).right();
+            table.add(labels[i]).right().padLeft(10.0f);
         }
     }
 
