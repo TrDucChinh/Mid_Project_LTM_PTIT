@@ -18,35 +18,22 @@ public class PlayerControlSystem extends IteratingSystem {
     protected void processEntity(Entity entity, float deltaTime) {
         ControlsComponent controls = Mappers.controlsMapper.get(entity);
         StateComponent state = Mappers.stateMapper.get(entity);
-        if(Gdx.input.isKeyPressed(controls.UP)){
-            state.upPressed = true;
+        // Only drive state from keyboard if keys are assigned (>0). This avoids
+        // overriding network-driven state for remote players (which have 0 keys).
+        if(controls.UP > 0){
+            state.upPressed = Gdx.input.isKeyPressed(controls.UP);
         }
-        else{
-            state.upPressed = false;
+        if(controls.DOWN > 0){
+            state.downPressed = Gdx.input.isKeyPressed(controls.DOWN);
         }
-        if(Gdx.input.isKeyPressed(controls.DOWN)){
-            state.downPressed = true;
+        if(controls.LEFT > 0){
+            state.leftPressed = Gdx.input.isKeyPressed(controls.LEFT);
         }
-        else{
-            state.downPressed = false;
+        if(controls.RIGHT > 0){
+            state.rightPressed = Gdx.input.isKeyPressed(controls.RIGHT);
         }
-        if(Gdx.input.isKeyPressed(controls.LEFT)){
-            state.leftPressed = true;
-        }
-        else{
-            state.leftPressed = false;
-        }
-        if(Gdx.input.isKeyPressed(controls.RIGHT)){
-            state.rightPressed = true;
-        }
-        else{
-            state.rightPressed = false;
-        }
-        if(Gdx.input.isKeyJustPressed(controls.PLACE_BOMB)){
-            state.placeBombJustPressed = true;
-        }
-        else{
-            state.placeBombJustPressed = false;
+        if(controls.PLACE_BOMB > 0){
+            state.placeBombJustPressed = Gdx.input.isKeyJustPressed(controls.PLACE_BOMB);
         }
     }
 }

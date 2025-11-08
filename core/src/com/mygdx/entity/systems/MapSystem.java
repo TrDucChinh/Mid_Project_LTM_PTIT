@@ -63,9 +63,12 @@ public class MapSystem extends IteratingSystem {
             grid.get((int)gridPosition.y).get((int)gridPosition.x).type = TypeComponent.OTHER;
 
 
-            float drop = generator.nextFloat();
+            // Use deterministic RNG per grid cell so all clients spawn identical power-ups
+            long seed = 146527L * (long)gridPosition.x + 81283L * (long)gridPosition.y + 0x9E3779B97F4A7C15L;
+            Random rng = new Random(seed);
+            float drop = rng.nextFloat();
             if(drop <= 0.65f) {
-                float type = generator.nextFloat();
+                float type = rng.nextFloat();
                 int powerUpType;
                 if(type <= 0.05f)
                     powerUpType = PowerUpComponent.speedPowerUp;

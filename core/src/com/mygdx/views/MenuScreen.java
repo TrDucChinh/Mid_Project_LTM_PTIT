@@ -42,12 +42,14 @@ public class MenuScreen extends ButtonsCount implements Screen {
         table.setBackground(new TiledDrawable(background));
         stage.addActor(table);
 
-        CustomTextButton play = new CustomTextButton("PLAY", skin, "large", 0, this);
-        CustomTextButton preferences = new CustomTextButton("PREFERENCES", skin, "large", 1, this);
-        CustomTextButton controls = new CustomTextButton("CONTROLS", skin, "large", 2, this);
-        CustomTextButton exit = new CustomTextButton("EXIT", skin, "large", 3, this);
+        CustomTextButton online = new CustomTextButton("ONLINE", skin, "large", 0, this);
+        CustomTextButton play = new CustomTextButton("PLAY OFFLINE", skin, "large", 1, this);
+        CustomTextButton preferences = new CustomTextButton("PREFERENCES", skin, "large", 2, this);
+        CustomTextButton controls = new CustomTextButton("CONTROLS", skin, "large", 3, this);
+        CustomTextButton exit = new CustomTextButton("EXIT", skin, "large", 4, this);
 
-        nButtons = 4;
+        nButtons = 5;
+        online.setTouchable(Touchable.disabled);
         play.setTouchable(Touchable.disabled);
         exit.setTouchable(Touchable.disabled);
         preferences.setTouchable(Touchable.disabled);
@@ -57,6 +59,8 @@ public class MenuScreen extends ButtonsCount implements Screen {
 
         table.add(logo);
         table.row().pad(50, 0, 0, 0);
+        table.add(online).fillX().uniformX().width(400);
+        table.row().pad(50, 0, 0, 0);
         table.add(play).fillX().uniformX().width(400);
         table.row().pad(50, 0, 0, 0);
         table.add(preferences).fillX().uniformX().width(400);
@@ -65,10 +69,21 @@ public class MenuScreen extends ButtonsCount implements Screen {
         table.row().pad(50, 0 , 0, 0);
         table.add(exit).fillX().uniformX().width(400);
 
+        online.addListener(new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                parent.soundManager.playSound("bombSound.mp3", "menuVol");
+                BomberMan.ONLINE = true;
+                BomberMan.PLAYERS = 0;
+                parent.changeScreen(BomberMan.GAME);
+            }
+        });
+
         play.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {
                 parent.soundManager.playSound("bombSound.mp3", "menuVol");
+                BomberMan.ONLINE = false;
                 parent.changeScreen(BomberMan.GAMERS);
             }
         });

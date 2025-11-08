@@ -53,3 +53,10 @@ task afterEclipseImport(description: "Post processing after project generation",
     printer.print(classpath)
   }
 }
+
+task server(type: JavaExec) {
+    main = "com.mygdx.server.ServerLauncher"
+    classpath = sourceSets.main.runtimeClasspath
+    standardInput = System.in
+    ignoreExitValue = true
+}

@@ -99,6 +99,9 @@ public class BomberMan extends Game {
 	public static String ENDTEXT = "Game Over";
 	public static Color endColor;
 
+	public static boolean ONLINE = true;
+	public static String SERVER_HOST = "127.0.0.1";
+
 
 	public static final boolean CHEATS = false;
 

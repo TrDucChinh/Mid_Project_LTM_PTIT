@@ -104,8 +104,15 @@ public class PlayerSystem extends IteratingSystem {
             if(checkForCollision(new Vector2(posX, posY))){
                 return;
             }
-            getEngine().getSystem(BombSystem.class).createBomb(posX, posY, entity);
-            playerStats.bombs--;
+            if(com.mygdx.game.BomberMan.ONLINE){
+                // Only the owner sends place-bomb; server will broadcast creation
+                if(player.ID == com.mygdx.network.OnlineServices.client.myId){
+                    com.mygdx.network.OnlineServices.client.sendPlaceBomb(posX, posY, playerStats.bombPower);
+                }
+            } else {
+                getEngine().getSystem(BombSystem.class).createBomb(posX, posY, entity);
+                playerStats.bombs--;
+            }
         }
 
         if(state.upPressed && !verticalHit(entity, 1)){

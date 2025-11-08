@@ -19,6 +19,9 @@ import com.mygdx.entity.systems.*;
 import com.mygdx.factory.BodyFactory;
 import com.mygdx.game.BomberMan;
 import com.mygdx.listeners.GameContactListener;
+import com.mygdx.network.NetworkClient;
+import com.mygdx.network.NetworkSyncSystem;
+import com.mygdx.network.OnlineServices;
 
 
 
@@ -33,6 +36,7 @@ public class GameScreen implements Screen {
     TextureAtlas atlas;
     private boolean pause = false;
     RenderingSystem renderingSystem;
+    private NetworkClient networkClient;
 
     public GameScreen(BomberMan parent){
         super();
@@ -51,6 +55,9 @@ public class GameScreen implements Screen {
 
         engine.addSystem(renderingSystem);
         //engine.addSystem(new PhysicsDebugSystem(world, cam));
+        if (BomberMan.ONLINE) {
+            BomberMan.PLAYERS = 0;
+        }
         engine.addSystem(new PlayerSystem(bodyFactory, atlas, engine));
         engine.addSystem(new PhysicsSystem(world));
         engine.addSystem(new AnimationSystem());
@@ -77,6 +84,17 @@ public class GameScreen implements Screen {
                 body.body = null;
             }
         });
+
+        if (BomberMan.ONLINE) {
+            try {
+                networkClient = new NetworkClient(engine, atlas, bodyFactory);
+                networkClient.start(BomberMan.SERVER_HOST);
+                engine.addSystem(new NetworkSyncSystem(engine, networkClient, 20f));
+                OnlineServices.client = networkClient;
+            } catch (Exception e) {
+                Gdx.app.error("Network", "Failed to start client", e);
+            }
+        }
         BomberMan.END = false;
     }
 
@@ -139,6 +157,12 @@ public class GameScreen implements Screen {
         renderingSystem.getRenderer().dispose();
         engine.getSystem(GUISystem.class).getStage().dispose();
         engine.clearPools();
+        if (networkClient != null) {
+            networkClient.stop();
+        }
+        if (OnlineServices.client == networkClient) {
+            OnlineServices.client = null;
+        }
     }
 
 
